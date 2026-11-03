@@ -107,6 +107,15 @@ def test_f856_iiif_viewer_link():
         "https://hdl.handle.net/10622/N30051001508412?locatt=view:manifest")]
 
 
+def test_f856_numbers_links_in_record_order():
+    g = Graph()
+    for handle in ("N10227379", "N465786345783587346875", "N10227379", "N45634785634875"):
+        f856.process(ITEM, {"marc:subfield": {"@code": "u", "$text": f"https://hdl.handle.net/10622/{handle}"}}, g)
+    positions = {str(link).split("/10622/")[1].split("?")[0]: g.value(link, SDO.position).toPython()
+                 for link in g.objects(ITEM, SDO.contentUrl)}
+    assert positions == {"N10227379": 1, "N465786345783587346875": 2, "N45634785634875": 3}
+
+
 def test_f856_ignores_non_iisg_urls():
     g = Graph()
     datafield = {"marc:subfield": {"@code": "u", "$text": "https://example.org/ebook.pdf"}}

@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "iisg-kb-viewer",
+      "runtimeExecutable": "bash",
+      "runtimeArgs": ["-c", "cd /home/rey/git/iisg-kb-viewer && .venv/bin/python iisgBrowser.py"],
+      "port": 5000
+    }
+  ]
+}
