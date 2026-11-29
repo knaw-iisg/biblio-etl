@@ -1,0 +1,15 @@
+**
+!Dockerfile
+!pyproject.toml
+!biblio_etl/
+!biblio_etl/**
+!static/
+!static/biblio/
+!static/biblio/sourceData/
+!static/biblio/sourceData/*.json
+!tests/
+!tests/**
+**/__pycache__
+**/*.pyc
+.env
+.env.*
