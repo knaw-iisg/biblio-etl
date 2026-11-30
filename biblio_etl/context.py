@@ -4,6 +4,7 @@ coercing text into typed RDF literals."""
 
 from __future__ import annotations
 
+import datetime
 import re
 from typing import Any
 from urllib.parse import quote, urlparse
@@ -128,9 +129,59 @@ def try_literal(text: str | None, datatypes: list) -> Literal | None:
         if dt == XSD.string:
             return Literal(text)
         pattern = _DATATYPE_PATTERNS.get(dt)
-        if pattern is not None and pattern.match(text):
+        if pattern is not None and pattern.match(text) and _is_valid_value(dt, text):
             return Literal(text, datatype=dt)
     return None
+
+
+def _is_valid_value(dt, text: str) -> bool:
+    """The pattern only checks the shape; this checks the value is real, so
+    e.g. ``1914-18`` (a year range) never becomes a ``gYearMonth`` "month 18"
+    and ``1994-02-30`` never becomes an ``xsd:date``. Invalid typed literals
+    make strict RDF validators (Jena riot) reject or warn on the output."""
+    parts = text.lstrip("-").split("-")
+    try:
+        if dt == XSD.date:
+            year, month, day = (int(x) for x in parts)
+            datetime.date(year if year else 2000, month, day)  # raises if impossible
+            return year != 0
+        if dt == XSD.gYearMonth:
+            year, month = (int(x) for x in parts)
+            return year != 0 and 1 <= month <= 12
+        if dt == XSD.gYear:
+            return int(parts[0]) != 0
+    except ValueError:
+        return False
+    return True
+
+
+_YEAR_RANGE_RE = re.compile(r"^(\d{4})-(\d{2}|\d{4})$")
+
+
+def parse_year_range(text: str | None) -> tuple[int, int | None] | None:
+    """Read a publication-year range as catalogued in MARC 260 $c:
+    ``1914-18`` or ``1914-1918``. Returns ``(start, end)``; ``end`` is None
+    when it can't be read with confidence (then only the start is reliable):
+    an end that reads backwards into an unfinished year (``1892-19`` =
+    "1892-19.."), an end before the start (``1987-81``), or a span of more
+    than 50 years (``1915-70``). Returns None if the text isn't a range.
+
+    A two-digit end takes the start's century, or the next one if that would
+    come before the start: ``1899-03`` is 1899-1903."""
+    m = _YEAR_RANGE_RE.match(text or "")
+    if not m:
+        return None
+    start, tail = int(m.group(1)), m.group(2)
+    if len(tail) == 4:
+        end = int(tail)
+        return (start, end if start <= end <= start + 50 else None)
+    century = start // 100
+    end = century * 100 + int(tail)
+    if end < start:
+        if int(tail) == century + 1:  # e.g. 1892-19: "1892-19..", not 1892-1919
+            return (start, None)
+        end += 100
+    return (start, end if end - start <= 50 else None)
 
 
 def is_valid_authority_id(candidate: str | None) -> bool:
