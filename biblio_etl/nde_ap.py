@@ -21,8 +21,9 @@ markers below. A minimal ``sdo:Dataset`` node is still emitted so that
 
 from __future__ import annotations
 
-from rdflib import OWL, RDF, Graph, Literal, URIRef
+from rdflib import OWL, RDF, XSD, Graph, Literal, URIRef
 
+from .context import parse_year_range
 from .prefixes import DATASET, IISGV, SDO
 
 DATASET_IRI = DATASET["biblio"]
@@ -69,7 +70,12 @@ def enrich(item: URIRef, record: dict, g: Graph, *, dataset_iri: URIRef = DATASE
     # from f260.py; mirror it under the standard schema.org property too, so
     # it's visible to AP-conformant consumers that don't know the iisgv:
     # vocabulary.
+    # A year range ("1914-1918") becomes its start year: a valid, sortable
+    # date; the full range stays on iisgv:dateOfPublication.
     for date_value in g.objects(item, IISGV.dateOfPublication):
+        year_range = parse_year_range(str(date_value))
+        if year_range is not None:
+            date_value = Literal(str(year_range[0]), datatype=XSD.gYear)
         g.add((item, SDO.datePublished, date_value))
         break
 

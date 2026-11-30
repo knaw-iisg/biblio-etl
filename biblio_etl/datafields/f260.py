@@ -13,7 +13,7 @@ import re
 
 from rdflib import XSD, Graph, Literal, URIRef
 
-from ..context import as_array, get_code, get_text, replace_first, try_literal
+from ..context import as_array, get_code, get_text, parse_year_range, replace_first, try_literal
 from ..prefixes import IISGV
 
 _MONTHS = {
@@ -90,6 +90,15 @@ def _process_date_issued(g: Graph, item: URIRef, text: str) -> None:
             month = _MONTHS.get(rest_parts[0])
             if month and year:
                 g.add((item, IISGV.dateOfPublication, Literal(f"{year}-{month}")))
+
+    # "1914-18" is a range of years, not a year-month: keep it as text with the
+    # end year written out, or as catalogued if the end can't be read
+    # reliably. nde_ap.py turns it into the start year for sdo:datePublished.
+    year_range = parse_year_range(text_c)
+    if year_range is not None:
+        start, end = year_range
+        g.add((item, IISGV.dateOfPublication, Literal(f"{start}-{end}" if end else text_c)))
+        return
 
     literal = try_literal(text_c, [XSD.date, XSD.gYearMonth, XSD.gYear, XSD.string])
     if literal is not None:
