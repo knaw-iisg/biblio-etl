@@ -5,7 +5,7 @@ IISG puts a digitised item's digital-object handle in 856 $u
 (``https://hdl.handle.net/10622/N30051001508412``), separate from the
 catalogue record's own handle in 902 ($a). With ``?locatt=view:manifest``
 that handle resolves to the item's IIIF manifest. The link is emitted in
-exactly the shape findingaid-etl uses for EAD ``<daoloc>`` manifests, so
+exactly the shape archive-etl uses for EAD ``<daoloc>`` manifests, so
 iisg-iiif can harvest both the same way. Non-IISG URLs in 856 aren't
 mapped.
 
