@@ -30,6 +30,13 @@ python -m venv .venv
 
 ## Run
 
+First start the venv-enviroment:
+
+```bash
+source .venv/bin/activate
+```
+Than:
+
 ```bash
 # All sample records under static/biblio/sourceData/:
 python -m biblio_etl.cli --source fixtures --out biblio.ttl
@@ -43,8 +50,16 @@ python -m biblio_etl.cli --source oai --limit 50 --out biblio.ttl
 
 ## Test
 
+First start the venv-enviroment:
+
 ```bash
-.venv/bin/pytest
+source .venv/bin/activate
+```
+
+Than:
+
+```bash
+pytest
 ```
 
 `tests/test_pipeline_fixtures.py` runs every fixture under
