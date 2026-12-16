@@ -13,6 +13,6 @@ def process(item: URIRef, datafield: dict, g: Graph) -> None:
     subfields = as_array(datafield.get("marc:subfield"))
     link_authority_entity(
         g, item, subfields,
-        predicate=SDO.recordedIn, ns=EVENT, cls=SDO.Event,
+        predicate=SDO.recordedAt, ns=EVENT, cls=SDO.Event,
         name_predicate=SDO.name,
     )
