@@ -1,4 +1,4 @@
-"""MARC datafield 111 (meeting name, main entry) -> ``sdo:recordedIn``."""
+"""MARC datafield 111 (meeting name, main entry) -> ``sdo:recordedAt``."""
 
 from __future__ import annotations
 

@@ -6,12 +6,13 @@ from __future__ import annotations
 from rdflib import Graph, Literal, URIRef
 from rdflib.namespace import Namespace
 
-from biblio_etl.datafields import f035, f044, f100, f245, f260, f542, f856, f902
+from biblio_etl.datafields import f035, f044, f100, f111, f245, f260, f542, f856, f902
 
 SDO = Namespace("https://schema.org/")
 IISGV = Namespace("https://iisg.amsterdam/vocab/")
 OWL = Namespace("http://www.w3.org/2002/07/owl#")
 PERSON = Namespace("https://iisg.amsterdam/authority/person/")
+EVENT = Namespace("https://iisg.amsterdam/authority/event/")
 
 ITEM = URIRef("https://iisg.amsterdam/id/item/1")
 
@@ -128,3 +129,18 @@ def test_f542_access_level():
     datafield = {"marc:subfield": {"@code": "m", "$text": "pictoright"}}
     f542.process(ITEM, datafield, g)
     assert (ITEM, IISGV.accessLevel, URIRef("https://iisg.amsterdam/vocab/accessLevel/pictoright")) in g
+
+
+def test_f111_event_recorded_at():
+    # The publication is recorded at the event (sdo:recordedAt). Its inverse,
+    # sdo:recordedIn, goes from the event to the work and must not be used here.
+    g = Graph()
+    datafield = {"marc:subfield": [
+        {"@code": "0", "$text": "(NL-AMISG)459726"},
+        {"@code": "a", "$text": "Communist Party of Great Britain"},
+    ]}
+    f111.process(ITEM, datafield, g)
+    event = EVENT["459726"]
+    assert (ITEM, SDO.recordedAt, event) in g
+    assert (event, SDO.name, Literal("Communist Party of Great Britain")) in g
+    assert not list(g.triples((None, SDO.recordedIn, None)))
