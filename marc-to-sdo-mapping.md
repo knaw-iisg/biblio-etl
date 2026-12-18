@@ -45,7 +45,7 @@ Each MARC datafield links to the Library of Congress specification of the MARC 2
 | [100](https://www.loc.gov/marc/bibliographic/bd100.html)`$d` | `iisgv:date` | On the `person:`; literal as catalogued. |
 | [110](https://www.loc.gov/marc/bibliographic/bd110.html)`$0` | `sdo:creator` | `(NL-AMISG)` id → `organization:<id>`, typed `sdo:Organization`. |
 | [110](https://www.loc.gov/marc/bibliographic/bd110.html)`$a` | `sdo:name` | On the `organization:`; first "." removed. |
-| [111](https://www.loc.gov/marc/bibliographic/bd111.html)`$0` | `sdo:recordedIn` | `(NL-AMISG)` id → `event:<id>`, typed `sdo:Event`. |
+| [111](https://www.loc.gov/marc/bibliographic/bd111.html)`$0` | `sdo:recordedAt` | `(NL-AMISG)` id → `event:<id>`, typed `sdo:Event`. |
 | [111](https://www.loc.gov/marc/bibliographic/bd111.html)`$a` | `sdo:name` | On the `event:`. |
 | [130](https://www.loc.gov/marc/bibliographic/bd130.html)`$0` | `iisgv:title` | `(NL-AMISG)` id → `title:<id>`, typed `sdo:CreativeWorkSeries`. |
 | [245](https://www.loc.gov/marc/bibliographic/bd245.html)`$a` | `sdo:name` | Language-tagged (from 008). If `$b` follows `$a`, the two are joined with a space into **one** literal. |
