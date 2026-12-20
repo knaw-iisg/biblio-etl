@@ -29,20 +29,33 @@ UNIVERSAL_VIEWER_PREFIX = "https://access.iisg.amsterdam/universalviewer/#?manif
 _HANDLE_RE = re.compile(r"^https?://hdl\.handle\.net/10622/([^?#\s]+)")
 
 
+def viewer_link(handle: str) -> URIRef:
+    """The Universal Viewer link for an IISG digital-object handle
+    (``N30051001508412``), i.e. a link to its IIIF manifest."""
+    manifest = f"https://hdl.handle.net/10622/{handle}?locatt=view:manifest"
+    return URIRef(UNIVERSAL_VIEWER_PREFIX + manifest)
+
+
+def add_viewer_link(item: URIRef, handle: str, g: Graph) -> bool:
+    """Add ``handle``'s viewer link to ``item`` with the next free
+    ``sdo:position``; returns ``False`` (adding nothing) if the item
+    already has that link."""
+    link = viewer_link(handle)
+    if (item, SDO.contentUrl, link) in g:
+        return False  # the same handle twice keeps its first position
+    # Called in record order: this link's position is one past the item's
+    # viewer links so far.
+    position = 1 + sum(1 for o in g.objects(item, SDO.contentUrl)
+                       if str(o).startswith(UNIVERSAL_VIEWER_PREFIX))
+    g.add((item, SDO.contentUrl, link))
+    g.add((link, SDO.position, Literal(position)))
+    return True
+
+
 def process(item: URIRef, datafield: dict, g: Graph) -> None:
     for sub in as_array(datafield.get("marc:subfield")):
         if get_code(sub) != "u":
             continue
         match = _HANDLE_RE.match((get_text(sub) or "").strip())
-        if not match:
-            continue
-        manifest = f"https://hdl.handle.net/10622/{match.group(1)}?locatt=view:manifest"
-        link = URIRef(UNIVERSAL_VIEWER_PREFIX + manifest)
-        if (item, SDO.contentUrl, link) in g:
-            continue  # the same handle twice keeps its first position
-        # Called once per 856, in record order: this link's position is one
-        # past the item's viewer links so far.
-        position = 1 + sum(1 for o in g.objects(item, SDO.contentUrl)
-                           if str(o).startswith(UNIVERSAL_VIEWER_PREFIX))
-        g.add((item, SDO.contentUrl, link))
-        g.add((link, SDO.position, Literal(position)))
+        if match:
+            add_viewer_link(item, match.group(1), g)
