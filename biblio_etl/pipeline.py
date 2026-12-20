@@ -9,7 +9,6 @@ from .context import as_array, text_content
 from .datafields import DATAFIELD_HANDLERS, f008, f852
 from .leader import type_from_leader
 from .prefixes import ITEM
-from .scans import ScanChecker
 
 _OAI_ID_PREFIX = "oai:socialhistoryservices.org:"
 
@@ -28,14 +27,11 @@ def item_iri_from_record(record: dict) -> URIRef | None:
     return ITEM[local_id]
 
 
-def process_record(record: dict, g: Graph, scans: ScanChecker | None = None) -> URIRef | None:
+def process_record(record: dict, g: Graph) -> URIRef | None:
     """Process a single OAI-harvested biblio record (already parsed from
     MARCXML into the ``marc:record``-style JSON shape used by
     ``static/biblio/sourceData/*.json``) into ``g``. Returns the minted
-    item IRI, or ``None`` if the record has no usable identifier.
-
-    With ``scans``, 852 barcodes that have a IIIF scan get a viewer link
-    too (see ``datafields/f852.py``); without it no requests are made."""
+    item IRI, or ``None`` if the record has no usable identifier."""
     item = item_iri_from_record(record)
     if item is None:
         return None
@@ -66,7 +62,7 @@ def process_record(record: dict, g: Graph, scans: ScanChecker | None = None) -> 
     # After all 856s, so barcode links never take an 856 link's position.
     for datafield in as_array(marc_record.get("marc:datafield")):
         if datafield.get("@tag") == "852":
-            f852.process(item, datafield, g, scans=scans)
+            f852.process(item, datafield, g)
 
     nde_ap.enrich(item, record, g)
 

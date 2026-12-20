@@ -56,7 +56,7 @@ def test_record_selection_and_limit(tmp_path):
 
 
 @pytest.mark.parametrize("args", [
-    ["--stream"], ["--batch-size", "0"], ["--limit", "-1"], ["--scan-cache", "scans.tsv"],
+    ["--stream"], ["--batch-size", "0"], ["--limit", "-1"],
 ])
 def test_invalid_arguments_fail_before_harvest(tmp_path, args):
     result = run_cli(tmp_path, "--source", "oai", *args)

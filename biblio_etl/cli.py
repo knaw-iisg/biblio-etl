@@ -13,7 +13,6 @@ from . import harvest
 from .fixtures import load_fixture
 from .pipeline import process_record
 from .prefixes import DEFAULT_GRAPH, NAMESPACE_BINDINGS
-from .scans import ScanChecker
 
 FIXTURES_DIR = Path(__file__).resolve().parent.parent / "static" / "biblio" / "sourceData"
 
@@ -27,18 +26,17 @@ def _iter_fixture_records(record_id: str | None):
         yield record
 
 
-def build_graph(records, scans: ScanChecker | None = None) -> Graph:
+def build_graph(records) -> Graph:
     g = Graph(identifier=DEFAULT_GRAPH)
     for prefix, ns in NAMESPACE_BINDINGS.items():
         g.bind(prefix, ns)
     for record in records:
-        process_record(record, g, scans)
+        process_record(record, g)
     return g
 
 
 def stream_records(
     records, out_path: Path, *, batch_size: int, checkpoint_path: Path | None, resuming: bool = False,
-    scans: ScanChecker | None = None,
 ) -> tuple[int, int]:
     """Process records in bounded-memory batches, appending each batch's
     triples as N-Triples to ``out_path`` (one flat file, no shared-prefix
@@ -59,7 +57,7 @@ def stream_records(
     mode = "a" if resuming else "w"
     with out_path.open(mode, encoding="utf-8") as f:
         for record in records:
-            process_record(record, batch, scans)
+            process_record(record, batch)
             total_records += 1
             if total_records % batch_size == 0:
                 total_triples += flush(batch, f)
@@ -85,13 +83,6 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--batch-size", type=int, default=500,
                          help="Records per flush in --stream mode (default: 500)")
     parser.add_argument("--resume-token", help="Resume a --source oai harvest from this OAI resumptionToken")
-    parser.add_argument("--check-barcode-scans", action="store_true",
-                         help="Ask the handle server whether each 852 $p barcode has a IIIF scan, and link "
-                              "the ones that do (one request per barcode not yet in --scan-cache). Off by "
-                              "default: without it the ETL makes no requests besides the OAI harvest.")
-    parser.add_argument("--scan-cache", type=Path,
-                         help="TSV file of barcode scan checks (barcode, HTTP status), read and appended "
-                              "to by --check-barcode-scans")
     args = parser.parse_args(argv)
 
     if args.stream and not args.out:
@@ -100,10 +91,6 @@ def main(argv: list[str] | None = None) -> int:
         parser.error("--batch-size must be positive")
     if args.limit is not None and args.limit < 1:
         parser.error("--limit must be positive")
-    if args.scan_cache and not args.check_barcode_scans:
-        parser.error("--scan-cache requires --check-barcode-scans")
-
-    scans = ScanChecker(args.scan_cache) if args.check_barcode_scans else None
 
     if args.source == "fixtures":
         records = _iter_fixture_records(args.record_id)
@@ -127,12 +114,12 @@ def main(argv: list[str] | None = None) -> int:
         checkpoint_path = args.out.with_suffix(args.out.suffix + ".checkpoint") if args.source == "oai" else None
         total_records, total_triples = stream_records(
             records, args.out, batch_size=args.batch_size, checkpoint_path=checkpoint_path,
-            resuming=bool(args.resume_token), scans=scans,
+            resuming=bool(args.resume_token),
         )
         print(f"Wrote {total_triples} triples from {total_records} records to {args.out}", file=sys.stderr)
         return 0
 
-    g = build_graph(records, scans)
+    g = build_graph(records)
 
     turtle = g.serialize(format="turtle")
     if args.out:
