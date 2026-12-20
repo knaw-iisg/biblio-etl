@@ -6,7 +6,7 @@ from rdflib import RDF, Graph, URIRef
 
 from . import nde_ap
 from .context import as_array, text_content
-from .datafields import DATAFIELD_HANDLERS, f008
+from .datafields import DATAFIELD_HANDLERS, f008, f852
 from .leader import type_from_leader
 from .prefixes import ITEM
 
@@ -58,6 +58,11 @@ def process_record(record: dict, g: Graph) -> URIRef | None:
                 handler(item, datafield, g, lang=lang)
             else:
                 handler(item, datafield, g)
+
+    # After all 856s, so barcode links never take an 856 link's position.
+    for datafield in as_array(marc_record.get("marc:datafield")):
+        if datafield.get("@tag") == "852":
+            f852.process(item, datafield, g)
 
     nde_ap.enrich(item, record, g)
 

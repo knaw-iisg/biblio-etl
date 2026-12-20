@@ -48,6 +48,28 @@ python -m biblio_etl.cli --source fixtures --record-id 978600
 python -m biblio_etl.cli --source oai --limit 50 --out biblio.ttl
 ```
 
+### IIIF viewer links (856 and 852 barcodes)
+
+A digitised item's `sdo:contentUrl` is a link into IISG's Universal Viewer,
+`https://access.iisg.amsterdam/universalviewer/#?manifest=https://hdl.handle.net/10622/{handle}?locatt=view:manifest`,
+with `sdo:position` 1, 2, ... (`biblio_etl/datafields/f856.py`). Items with an
+856 $u handle get one per 856. Most digitised posters and drawings have no
+856, though: their scan is keyed on the 852 $p barcode (e.g. item 1233641,
+barcode `N30051002319132`), so `biblio_etl/datafields/f852.py` links every
+current-series barcode (`N3005...`) that no 856 already links to, after the
+item's 856 links.
+
+Nothing in the MARC says which barcodes have been scanned, so this goes by
+the barcode series alone, like every other field mapping (no requests). In a
+full harvest on 2026-12-20 (1,228,679 records), 5,177 items had 856 links;
+the 852 rule adds 280,780 links to 280,129 items. Checked against the handle
+server, 272,969 of those links (97.2%) resolve to a IIIF manifest, giving
+272,475 items a working link; the other 7,811 don't resolve (7,654 items get
+only such a link). Older barcodes (`N1...`) get no link: in a sample of
+2,671, one had a scan. A link whose manifest loads may still show
+"Access restricted" in the viewer (542 $m `closed`, and most books without
+a 542); `iisgv:accessLevel` says which.
+
 ## Test
 
 First start the venv-enviroment:
