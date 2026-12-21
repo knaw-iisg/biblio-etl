@@ -1,6 +1,6 @@
 [project]
 name = "biblio-etl"
-version = "0.1.0"
+version = "0.2.0"
 description = "IISG biblio metadata ETL: MARC/OAI-PMH -> NDE Schema.org AP compliant RDF"
 requires-python = ">=3.10"
 dependencies = [
